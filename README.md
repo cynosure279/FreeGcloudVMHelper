@@ -2,6 +2,29 @@
 
 这是一个**由操作者在自己的电脑上运行**的 Bash 菜单工具，用来把可选的基础设施模块部署到操作者自己的 Google Cloud 与 Cloudflare 账户。它不是托管平台，不会替你提供账号、域名、免费额度或服务保证。
 
+## 它用一组免费额度/免费服务做什么
+
+目标是让一台没有公网 IPv4 的 GCP VM 同时承载小型网站和可选网络服务：IPv4 用户通过 Cloudflare Tunnel 进入 VM 上的本地网站或 WebSocket 服务；有 IPv6 的用户可以 DNS-only 直连 VM 的 IPv6；管理员使用 IAP 管理 VM。VM 之外无需另买 IPv4 地址或 NAT VPS，但这不代表所有组件在所有账户和用量下都免费。
+
+它把几种机制组合起来：
+
+1. **Compute Engine Free Tier**：在符合条件的美国区域使用 `e2-micro`，并把标准持久磁盘控制在免费额度范围内。当前官方免费层对 `us-west1`、`us-central1`、`us-east1` 的 e2-micro 提供按账单账户共享的每月等效运行时数，并包含 30 GB-month 标准磁盘额度。不是每个项目各送一台，也不是超额后自动停机。见[Compute Engine 免费层](https://docs.cloud.google.com/free/docs/free-cloud-features)。
+2. **GCP Standard Tier 出站额度**：官方当前列出每月每区域、每 SKU 200 GB Standard Tier 免费流量，按账单账户内所有项目合并计算；不是每台 VM 各有 200 GB。VM 上的 TX 字节计数器只是本机估算，无法读取其他项目或同账单账户已用额度，所以不能保证云账单一定为零。见[Standard Tier 免费额度说明](https://docs.cloud.google.com/network-tiers/docs/overview#free_tier)。
+3. **外部 IPv6 Standard Tier**：VM 直接获得 IPv6，IPv6 客户端可直连。它目前是 GCP Preview，需要项目资格和支持 IPv6 的双栈子网；Preview 可能变化或停止，且没有 SLA 保证。
+4. **Cloudflare Tunnel**：`cloudflared` 从 VM 主动连接 Cloudflare，Cloudflare 将访问者的请求经隧道转发到本机服务。因为 VM 不需要公网 IPv4，IPv4 用户仍可访问经 Cloudflare 发布的主机名。它是反向入口，不会提供 VM 的通用 IPv4 出站能力。
+5. **可选服务模块**：Xray/Reality 可提供 IPv6 直连入口，WebSocket/TLS Tunnel 可作为 IPv4 可达的备用入口；Mihomo 订阅输出连接配置；Fuwari 模块只部署官方 Astro 空白博客主题。网站内容不会从个人站迁移进来。
+
+大致流量路径：
+
+```text
+IPv4 浏览器 -> Cloudflare HTTPS 代理 -> Tunnel -> VM 上的 127.0.0.1 网站/WebSocket 服务
+IPv6 客户端 -> DNS-only AAAA -> VM IPv6 上的 Reality/TCP 服务
+管理员电脑 -> Google IAP TCP 转发 -> VM SSH
+VM 出站 -> GCP Standard Tier / 可选 WARP（本工具不会自动配置 WARP 分流）
+```
+
+因此，“免费方案”的本质是**把符合免费层的 VM、有限的 Standard Tier 出站额度和 Cloudflare 免费 Tunnel 入口组合使用**，不是无限流量、免费公网 IPv4，或无条件永久免费主机。不同组件受不同条款和额度约束，实际费用以账单页面为准。细节见[组件来源与使用政策](docs/COMPONENTS-AND-POLICIES.md)。
+
 An independent starter kit for deploying a dual-entry VLESS service to a Debian 12 GCE VM:
 
 - `v6.<domain>`: DNS-only AAAA record to the VM's external IPv6, VLESS + Reality over TCP/443.
@@ -21,7 +44,7 @@ The package now has an interactive menu with separate VM, Tunnel, and website ac
 
 The current GCP network must already have a **dual-stack subnet** with external IPv6 enabled and the desired IPv6 network tier available. The VM module does not alter a VPC or subnet. External IPv6 on Standard Tier is a GCP **Preview** feature; project Preview access is required. The stable `gcloud compute instances create` command has the needed tier flag in supported SDKs. If a local SDK instead requires Beta/Preview components, this package will not install them; the operator must install the required component manually. A default VPC with IPv4-only subnets is not enough.
 
-IPv4-only WARP egress policy routing is not enabled. The full proxy shortcut does include a metadata-based direct AAAA updater. It also counts `ens4` TX bytes, starts with a 10 GiB reserve for unknown prior usage, uses a 190 GiB cap, and stops Xray at the cap; the subscription reports this counter. It does not include usage before installation beyond that reserve, and it does not stop the Cloudflare Tunnel. See `docs/ROADMAP.md`.
+IPv4-only WARP egress policy routing is not enabled. The full proxy shortcut includes a metadata-based direct AAAA updater and an egress guard: it samples `ens4` TX bytes every 30 seconds, assumes 10 GiB for unknown usage at first install, uses a 190 GiB meter limit, and stops Xray after the limit is reached; the subscription reports the same meter. This is an application-level safeguard, not a GCP billing quota or a firewall-wide kill switch: it cannot account for other VMs/projects or prior shared-account usage, and the Cloudflare Tunnel can continue transferring traffic after Xray stops. See `docs/ROADMAP.md`.
 
 ## Menu modules
 
@@ -87,3 +110,4 @@ Menu option 4 writes a client profile and subscription URL under `output/` (mode
 - [Cloudflare: update Tunnel ingress configuration](https://developers.cloudflare.com/api/resources/zero_trust/subresources/tunnels/subresources/cloudflared/subresources/configurations/methods/update/)
 - [Cloudflare WARP Linux requirements and setup](https://developers.cloudflare.com/warp-client/get-started/)
 - [组件来源、许可与政策说明](docs/COMPONENTS-AND-POLICIES.md)
+- [免费机制与网络路径](#它用一组免费额度免费服务做什么)

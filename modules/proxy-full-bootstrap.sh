@@ -84,4 +84,4 @@ mkdir -p "$PACKAGE_DIR/output"; chmod 700 "$PACKAGE_DIR/output"
 gcloud compute scp "$VM:/tmp/client.yaml" "$PACKAGE_DIR/output/client.yaml" --project "$PROJECT" --zone "$ZONE" --tunnel-through-iap --quiet; chmod 600 "$PACKAGE_DIR/output/client.yaml"
 URL="https://$SUB/$SP"; printf '%s\n' "$URL" >"$PACKAGE_DIR/output/subscription-url.txt"; chmod 600 "$PACKAGE_DIR/output/subscription-url.txt"
 echo "Done. Direct: $V6:443 | Tunnel: $WS:443 | Subscription: $URL"
-echo 'WARP IPv4 split routing and egress quota guard are not configured by this bootstrap.'
+echo 'WARP IPv4 split routing is not configured. The remote installer enables a 30-second egress guard that stops Xray at its configured meter limit; it does not stop Cloudflare Tunnel traffic.'
