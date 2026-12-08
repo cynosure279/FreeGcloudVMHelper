@@ -13,6 +13,8 @@ This is a deployer for the network/proxy pattern and the official Fuwari starter
 
 组件来源、开源许可、云厂商条款、数据如何流动，以及当前脚本的供应链注意事项，见[组件来源与使用政策](docs/COMPONENTS-AND-POLICIES.md)。
 
+本仓库脚本和文档依照仓库根目录的 [MIT License](LICENSE) 发布；上游组件仍各自适用其原有许可证和服务条款。
+
 ## Status and boundaries
 
 The package now has an interactive menu with separate VM, Tunnel, and website actions, plus a combined proxy bootstrap shortcut. It is still an early release: WARP split routing is documented but intentionally not automated, and the scripts have not been exercised in a disposable project/zone.

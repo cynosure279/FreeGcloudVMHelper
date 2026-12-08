@@ -22,7 +22,7 @@ Cloudflare 路径和原站直连路径是两种不同入口。Tunnel 会把公�
 
 | 组件 | 用途 | 取得方式/来源 | 许可或政策边界 |
 |---|---|---|---|
-| Bash 菜单与本仓库脚本 | 收集输入、检查前置条件并调用云 API/SSH | 本仓库 | **本仓库当前没有声明开源许可证**。公开可见不等于授权复制、修改或再发布；在仓库所有者明确选定许可证前，请勿假定本仓库脚本可自由再许可。 |
+| Bash 菜单与本仓库脚本 | 收集输入、检查前置条件并调用云 API/SSH | 本仓库 | **MIT License**（见根目录 `LICENSE`）。它只适用于本仓库自有脚本与文档，不会替代上游组件各自的许可证或云服务条款。 |
 | Google Cloud CLI (`gcloud`) | 由操作者本机创建 VM、查询权限，通过 IAP SSH/SCP | 操作者自行安装的 Google Cloud SDK | 受 Google Cloud 使用条款、项目 IAM、组织政策、账单和配额约束；本项目不会自动安装 SDK。 |
 | Compute Engine / VPC / IAP | VM、网络、IPv6、IAP 管理通道 | 操作者自己的 GCP 项目 | 外部 IPv6 Standard Tier 当前为 **Preview**。Pre-GA 条款说明该功能按现状提供、可更改/暂停/停止、不受 SLA 或 indemnity 覆盖，通常也不受支持服务覆盖；不要将其当成稳定 SLA 能力或用于有合规要求的数据处理。 |
 | Debian 12、Nginx、Python、系统库 | VM 操作系统、网站静态文件服务、守护脚本 | Debian 官方镜像及 Debian APT 仓库 | 各软件按各自开源许可证提供；Debian 包仓库有签名校验。GCP 镜像和软件仍受 Google、Debian 各自条款约束。 |
